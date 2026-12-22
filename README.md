@@ -25,9 +25,9 @@ RDS konsolu > **AI应用开发平台** > uygulama > **Auth配置**. Auth ayarlar
 
 | Ayar | Değer |
 |---|---|
-| 项目前端地址 (site adresi) | Uygulamanın adresi, ör. `http://<Coolify'ın verdiği adres>` |
+| 项目前端地址 (site adresi) | Uygulamanın adresi, ör. `http://<uygulama adresi>` |
 | 应用外部访问地址 (dış adres) | `http://<EIP>:8443`, sonunda `/` olmadan |
-| 重定向白名单 (yönlendirme izinleri) | `http://<Coolify'ın verdiği adres>/**` |
+| 重定向白名单 (yönlendirme izinleri) | `http://<uygulama adresi>/**` |
 | 允许新用户注册 (yeni kayıt) | Açık |
 | 启用外部邮箱登录 (e-posta girişi) | Açık |
 | 邮箱自动确认 (otomatik onay) | Demo için açık. Kapalıysa onay e-postası için SMTP gerekir. |
@@ -40,41 +40,21 @@ RDS konsolu > **AI应用开发平台** > uygulama > **Auth配置**. Auth ayarlar
 
 GitHub kapalıyken uygulama düğmeyi pasif gösterir, e-posta girişi çalışmaya devam eder.
 
-### 3. Uygulamayı VM'de yayınlama (Coolify)
+### 3. Yayınlama
 
-VM'e Node.js kurulmaz. [Coolify](https://coolify.io/docs/installation) depodaki `Dockerfile` ile uygulamayı derler, GitHub'a her push'ta yeniden yayınlar. Uygulamanın dili değişirse yalnızca `Dockerfile` değişir; kapsayıcı 80 numaralı portu dinlediği sürece Coolify ayarları aynı kalır.
+Uygulama statik bir sitedir; derleme çıktısı `dist/` klasörüdür. [Coolify](https://coolify.io/docs) ile:
 
-**VM:** Ubuntu LTS (ör. 24.04), en az 2 vCPU, 2 GB RAM (öneri: 4 GB), 10 GB boş disk ve bir EIP. Güvenlik grubunda gelen TCP portları:
+| Ayar | Değer |
+|---|---|
+| Kaynak | Public Repository, dal `main` |
+| Build pack | Nixpacks |
+| Output type | Static site |
+| Publish Directory | `/dist` |
+| Port | `80` |
+| Environment Variables | `VITE_SUPABASE_URL` ve `VITE_SUPABASE_KEY`, **Available during build** |
+| Domain | `http://` ile başlamalı |
 
-| Port | Ne için | Kime açık |
-|---|---|---|
-| 80 | Uygulama | Herkes |
-| 8000 | Coolify paneli ve GitHub webhook'u | Herkes (GitHub'ın da ulaşması gerekir) |
-| 22, 6001, 6002 | SSH, panelin canlı güncellemeleri ve terminali | Yalnızca sizin IP adresiniz |
-
-**Kurulum:**
-
-1. VM'de çalıştırın:
-   ```bash
-   sudo -i
-   curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash
-   ```
-2. Hemen `http://<VM'in EIP adresi>:8000` adresini açıp yönetici hesabını oluşturun. Kayıt sayfasına ilk ulaşan kişi sunucunun yöneticisi olur. Güçlü ve başka yerde kullanmadığınız bir parola seçin.
-3. Bir projede **+ New > Public Repository** seçin, `https://github.com/yunusemreaydemir01/supabase` adresini yapıştırıp **Check repository** deyin.
-4. Dal: `main`. **Build pack:** `Dockerfile`. **Ports Exposes:** `80`.
-5. Domain alanında Coolify'ın verdiği `http://….sslip.io` adresini olduğu gibi bırakın, `https` yapmayın. Uygulamanın adresi budur.
-6. **Environment Variables** bölümüne ekleyin. İkisi de **Available during build** olmalı; Vite bu değerleri derlerken sayfaya yazar, değiştirince yeniden deploy gerekir.
-   ```
-   VITE_SUPABASE_URL=http://<Supabase EIP>:8443
-   VITE_SUPABASE_KEY=sb_publishable_...
-   ```
-7. **Deploy** deyin. Bitince adresi 2. adımdaki Auth ayarlarına yazın.
-
-**Otomatik yayın** ([Coolify belgesi](https://coolify.io/docs/applications/deployments/manual-webhooks)):
-
-1. Coolify'da uygulama > **Advanced > Deployment > Auto deploy:** **Deploy on push (webhooks)**.
-2. **Webhooks** bölümünde GitHub için bir **Webhook secret** üretip kaydedin, **Manual Git webhooks** altındaki GitHub adresini kopyalayın.
-3. GitHub'da depo > **Settings > Webhooks > Add webhook**: adresi ve aynı secret'ı girin, **Just the push event** seçin.
+Her push'ta otomatik yayın için [webhook ekleyin](https://coolify.io/docs/applications/deployments/manual-webhooks). Değişkenleri değiştirince yeniden deploy gerekir.
 
 ### Adresler
 
