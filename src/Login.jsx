@@ -10,7 +10,7 @@ const MESSAGES = {
   over_email_send_rate_limit: 'Too many emails sent. Try again in a little while.',
 }
 
-export default function Login() {
+export default function Login({ title = 'Join to ask questions and vote' }) {
   const [mode, setMode] = useState('signup')
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -58,7 +58,7 @@ export default function Login() {
 
   return (
     <section className="card login">
-      <h2>Join to ask questions and vote</h2>
+      <h2>{title}</h2>
       <button type="button" className="github" onClick={withGithub} disabled={!github}>
         Continue with GitHub
       </button>

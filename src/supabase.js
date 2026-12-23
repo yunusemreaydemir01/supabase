@@ -4,7 +4,9 @@ import { LoggedWebSocket, loggedFetch, shareTraffic } from './traffic.js'
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/+$/, '')
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY
 export const configured = Boolean(SUPABASE_URL && SUPABASE_KEY)
-export const isStage = ['stage', 'sunum'].some((name) => new URLSearchParams(location.search).has(name))
+const page = new URLSearchParams(location.search)
+export const isStage = page.has('stage') || page.has('sunum')
+export const isAdminPage = !isStage && page.has('admin')
 export const IMAGE_BUCKET = 'question-images'
 
 // OAuth errors come back in the address bar; read them before the client clears it.

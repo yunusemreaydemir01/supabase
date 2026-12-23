@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { deleteQuestions } from './deleteQuestions.js'
 import { IMAGE_BUCKET, isStage, supabase } from './supabase.js'
 
-export default function Question({ question, user, voted, onVote }) {
+export default function Question({ question, user, isAdmin, voted, onVote }) {
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
   const own = user?.id === question.user_id
@@ -13,13 +14,13 @@ export default function Question({ question, user, voted, onVote }) {
     setBusy(false)
   }
 
-  // No server code checks ownership: the RLS policy in the database decides.
   async function remove() {
-    const { data, error } = await supabase.from('questions').delete().eq('id', question.id).select('id')
-    if (error) return error.message
-    if (data.length === 0) return 'Blocked by RLS: this question is not yours, 0 rows deleted.'
-    if (question.image_path) await storage.remove([question.image_path])
-    return null
+    try {
+      const deleted = await deleteQuestions(question.id)
+      return deleted === 0 ? 'Blocked by RLS: this question is not yours, 0 rows deleted.' : null
+    } catch (error) {
+      return error.message
+    }
   }
 
   return (
@@ -42,8 +43,8 @@ export default function Question({ question, user, voted, onVote }) {
         )}
         <div className="meta">
           <span>{question.author_name}</span>
-          {own && <button type="button" className="link" disabled={busy} onClick={() => run(remove)}>Delete</button>}
-          {!own && user && isStage && (
+          {(own || isAdmin) && <button type="button" className="link" disabled={busy} onClick={() => run(remove)}>Delete</button>}
+          {!own && !isAdmin && user && isStage && (
             <button type="button" className="link" disabled={busy} onClick={() => run(remove)}>
               Try to delete (RLS)
             </button>
