@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase.js'
+import { SUPABASE_KEY, SUPABASE_URL, isAdminPage, supabase } from './supabase.js'
 import { loggedFetch } from './traffic.js'
 
 const MESSAGES = {
@@ -10,8 +10,8 @@ const MESSAGES = {
   over_email_send_rate_limit: 'Too many emails sent. Try again in a little while.',
 }
 
-export default function Login({ title = 'Join to ask questions and vote' }) {
-  const [mode, setMode] = useState('signup')
+export default function Login() {
+  const [mode, setMode] = useState(isAdminPage ? 'signin' : 'signup')
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
   const [github, setGithub] = useState(null) // null: not known yet
@@ -58,7 +58,11 @@ export default function Login({ title = 'Join to ask questions and vote' }) {
 
   return (
     <section className="card login">
-      <h2>{title}</h2>
+      <nav className="tabs" aria-label="Sign-in type">
+        <a className="button" href="./" aria-current={isAdminPage ? undefined : 'page'}>Participant</a>
+        <a className="button" href="?admin" aria-current={isAdminPage ? 'page' : undefined}>Admin</a>
+      </nav>
+      <h2>{isAdminPage ? 'Admin sign-in' : 'Join to ask questions and vote'}</h2>
       <button type="button" className="github" onClick={withGithub} disabled={!github}>
         Continue with GitHub
       </button>
@@ -90,9 +94,11 @@ export default function Login({ title = 'Join to ask questions and vote' }) {
         </button>
       </form>
       {notice && <p className="notice" role="alert">{notice}</p>}
-      <button type="button" className="link" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>
-        {mode === 'signup' ? 'I already have an account' : 'Create a new account'}
-      </button>
+      {!isAdminPage && (
+        <button type="button" className="link" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>
+          {mode === 'signup' ? 'I already have an account' : 'Create a new account'}
+        </button>
+      )}
     </section>
   )
 }

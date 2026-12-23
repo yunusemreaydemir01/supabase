@@ -42,12 +42,12 @@ function Room() {
           <span className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Live' : 'Connecting…'}</span>
           <span className="spacer" />
           <button type="button" aria-pressed={panel} onClick={() => setPanel(!panel)}>Behind the scenes</button>
-          {isStage && isAdmin && <a className="button" href="?admin">Admin</a>}
+          {!isAdminPage && isAdmin && <a className="button" href="?admin">Admin</a>}
           {user && <button type="button" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>}
         </header>
         {!isAdminPage && <JoinCode />}
         {oauthError && !user && <p className="notice" role="alert">GitHub sign-in failed: {oauthError}</p>}
-        {user === null && (isStage ? <details><summary>Sign in</summary><Login /></details> : <Login title={isAdminPage ? 'Sign in as admin' : undefined} />)}
+        {user === null && (isStage ? <details><summary>Sign in</summary><Login /></details> : <Login />)}
         {user && isAdminPage && <AdminBar isAdmin={isAdmin} error={adminError} count={questions.length} />}
         {user && !isAdminPage && <AskForm user={user} onAsk={addQuestion} />}
         {error && <p className="notice" role="alert">Could not load questions: {error}</p>}

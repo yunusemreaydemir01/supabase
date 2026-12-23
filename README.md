@@ -61,7 +61,7 @@ To deploy on every push, [add a webhook](https://coolify.io/docs/applications/de
 ### Addresses
 
 - Participant: `http://<app address>/`
-- Admin: `http://<app address>/?admin` (delete questions one by one or all at once)
+- Admin: choose **Admin** on the sign-in form, or open `http://<app address>/?admin` (delete questions one by one or all at once)
 - Stage screen: `http://<app address>/?stage` (opens with the QR code and the traffic panel)
 
 ### Local development

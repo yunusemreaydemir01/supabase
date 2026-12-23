@@ -8,7 +8,7 @@ export default function AdminBar({ isAdmin, error, count }) {
 
   if (error) return <p className="notice" role="alert">Could not check admin access: {error}. Has sql/05_admin.sql been run?</p>
   if (isAdmin === undefined) return null
-  if (!isAdmin) return <p className="notice" role="alert">This account is not an admin. Add it with sql/05_admin.sql.</p>
+  if (!isAdmin) return <p className="notice" role="alert">This account is not an admin. <a href="./">Go to the questions</a></p>
 
   async function removeAll() {
     setBusy(true)
@@ -26,6 +26,8 @@ export default function AdminBar({ isAdmin, error, count }) {
     <section className="card admin">
       <div className="row">
         <h2>Admin</h2>
+        <span className="spacer" />
+        <a className="button" href="./">Participant view</a>
         <a className="button" href="?stage">Stage view</a>
       </div>
       <p className="hint">Delete questions one by one below, or all at once. Deletions appear on every screen immediately.</p>
