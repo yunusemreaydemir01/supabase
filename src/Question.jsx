@@ -13,11 +13,11 @@ export default function Question({ question, user, voted, onVote }) {
     setBusy(false)
   }
 
-  // Sunucuda sahiplik kontrolü yapan bir kod yok: kararı veritabanındaki RLS kuralı verir.
+  // No server code checks ownership: the RLS policy in the database decides.
   async function remove() {
     const { data, error } = await supabase.from('questions').delete().eq('id', question.id).select('id')
     if (error) return error.message
-    if (data.length === 0) return 'RLS engelledi: bu soru size ait değil, 0 satır silindi.'
+    if (data.length === 0) return 'Blocked by RLS: this question is not yours, 0 rows deleted.'
     if (question.image_path) await storage.remove([question.image_path])
     return null
   }
@@ -28,7 +28,7 @@ export default function Question({ question, user, voted, onVote }) {
         type="button"
         className={`vote ${voted ? 'voted' : ''}`}
         aria-pressed={voted}
-        aria-label={`Oy ver, ${question.vote_count} oy`}
+        aria-label={`Vote, current votes: ${question.vote_count}`}
         disabled={!user || busy}
         onClick={() => run(() => onVote(question.id))}
       >
@@ -38,14 +38,14 @@ export default function Question({ question, user, voted, onVote }) {
       <div className="content">
         <p className="body">{question.body}</p>
         {question.image_path && (
-          <img src={storage.getPublicUrl(question.image_path).data.publicUrl} alt="Soruya eklenen görsel" loading="lazy" />
+          <img src={storage.getPublicUrl(question.image_path).data.publicUrl} alt="Image attached to the question" loading="lazy" />
         )}
         <div className="meta">
           <span>{question.author_name}</span>
-          {own && <button type="button" className="link" disabled={busy} onClick={() => run(remove)}>Sil</button>}
+          {own && <button type="button" className="link" disabled={busy} onClick={() => run(remove)}>Delete</button>}
           {!own && user && isStage && (
             <button type="button" className="link" disabled={busy} onClick={() => run(remove)}>
-              Silmeyi dene (RLS)
+              Try to delete (RLS)
             </button>
           )}
         </div>

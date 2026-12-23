@@ -12,12 +12,12 @@ export default function JoinCode() {
 
   return (
     <section className="card join">
-      {image && <img src={image} alt="Katılım QR kodu" />}
+      {image && <img src={image} alt="QR code to join" />}
       <div>
-        <h2>Telefonunuzdan katılın</h2>
+        <h2>Join from your phone</h2>
         <p className="url">{joinUrl}</p>
         {local && (
-          <p className="notice">Telefonlar localhost adresini açamaz. Bu sayfayı bilgisayarınızın ağ adresiyle açın.</p>
+          <p className="notice">Phones cannot open localhost. Open this page using your computer’s network address.</p>
         )}
       </div>
     </section>

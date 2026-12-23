@@ -12,8 +12,8 @@ export default function App() {
   if (!configured) {
     return (
       <main className="setup card">
-        <h1>Kurulum eksik</h1>
-        <p><code>.env.example</code> dosyasını <code>.env</code> adıyla kopyalayıp Supabase adresini ve publishable anahtarı yazın, sonra sunucuyu yeniden başlatın.</p>
+        <h1>Setup incomplete</h1>
+        <p>Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_KEY</code>, then build again. For local development, copy <code>.env.example</code> to <code>.env</code> and fill them in.</p>
       </main>
     )
   }
@@ -21,7 +21,7 @@ export default function App() {
 }
 
 function Room() {
-  const [user, setUser] = useState(undefined) // undefined: oturum henüz okunmadı
+  const [user, setUser] = useState(undefined) // undefined: session not read yet
   const [panel, setPanel] = useState(isStage)
   const { questions, votes, live, error, addQuestion, toggleVote } = useQuestions(user?.id)
 
@@ -35,23 +35,23 @@ function Room() {
     <div className={`layout ${isStage ? 'stage' : ''} ${panel ? 'with-panel' : ''}`}>
       <main>
         <header className="top">
-          <h1>Canlı Soru-Cevap</h1>
-          <span className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Canlı' : 'Bağlanıyor…'}</span>
+          <h1>Live Q&A</h1>
+          <span className={`live ${live ? 'on' : ''}`} role="status">{live ? 'Live' : 'Connecting…'}</span>
           <span className="spacer" />
-          <button type="button" aria-pressed={panel} onClick={() => setPanel(!panel)}>Perde arkası</button>
-          {user && <button type="button" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Çıkış</button>}
+          <button type="button" aria-pressed={panel} onClick={() => setPanel(!panel)}>Behind the scenes</button>
+          {user && <button type="button" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>}
         </header>
         {isStage && <JoinCode />}
-        {oauthError && !user && <p className="notice" role="alert">GitHub girişi tamamlanamadı: {oauthError}</p>}
-        {user === null && (isStage ? <details><summary>Giriş yap</summary><Login /></details> : <Login />)}
+        {oauthError && !user && <p className="notice" role="alert">GitHub sign-in failed: {oauthError}</p>}
+        {user === null && (isStage ? <details><summary>Sign in</summary><Login /></details> : <Login />)}
         {user && <AskForm user={user} onAsk={addQuestion} />}
-        {error && <p className="notice" role="alert">Sorular alınamadı: {error}</p>}
+        {error && <p className="notice" role="alert">Could not load questions: {error}</p>}
         <ul className="questions">
           {questions.map((q) => (
             <Question key={q.id} question={q} user={user} voted={votes.has(q.id)} onVote={toggleVote} />
           ))}
         </ul>
-        {!error && questions.length === 0 && <p className="hint">Henüz soru yok. İlk soruyu siz sorun.</p>}
+        {!error && questions.length === 0 && <p className="hint">No questions yet. Ask the first one.</p>}
       </main>
       {panel && <TrafficPanel />}
     </div>

@@ -1,94 +1,95 @@
-# Canlı Soru-Cevap
+# Live Q&A
 
-Huawei Cloud **RDS for PostgreSQL Supabase** özelliklerini sahnede göstermek için küçük bir uygulama. Dinleyiciler telefondan girip soru sorar ve oy verir. Sunum ekranında sorular anında belirir, yanında da arka planda giden REST ve WebSocket istekleri görünür. Ayrı bir backend yoktur: tarayıcı doğrudan Supabase ile konuşur.
+A small app for showing Huawei Cloud **RDS for PostgreSQL Supabase** features on stage. The audience joins by phone, asks questions and votes. Questions appear instantly on the stage screen, next to the REST and WebSocket requests happening behind the scenes. There is no separate backend: the browser talks directly to Supabase.
 
-| Özellik | Uygulamada nerede |
+| Feature | Where in the app |
 |---|---|
-| Veritabanı ve otomatik API | "Perde arkası" paneli: her REST isteği, süresi, yanıtı ve yaklaşık SQL karşılığı |
-| Auth | E-posta ve GitHub ile giriş |
-| RLS | Sunum ekranında başkasının sorusunda "Silmeyi dene (RLS)" |
-| Realtime | Yeni soru, oy ve silme sayfa yenilenmeden görünür |
-| Storage | Soruya eklenen görsel OBS'te saklanır |
+| Database and automatic API | "Behind the scenes" panel: every REST request with its timing, response and approximate SQL |
+| Auth | Sign-in with email and GitHub |
+| RLS | "Try to delete (RLS)" on someone else's question, on the stage screen |
+| Realtime | New questions, votes and deletions appear without a page reload |
+| Storage | Images attached to questions are stored in OBS |
 
-## Kurulum
+## Setup
 
-### 1. Veritabanı
+### 1. Database
 
-Supabase panelindeki **SQL Editor**'de sırayla çalıştırın:
+Run these in order in the **SQL Editor** of the Supabase dashboard:
 
-1. [`sql/01_tablolar.sql`](sql/01_tablolar.sql): tablolar, RLS ve Realtime
-2. [`sql/02_storage.sql`](sql/02_storage.sql): görsel bucket'ı. Önce RDS konsolunda uygulamanın **基础信息 > Storage存储配置** ayarına OBS bucket, AK ve SK girilmiş olmalı.
+1. [`sql/01_tables.sql`](sql/01_tables.sql): tables, RLS and Realtime
+2. [`sql/02_storage.sql`](sql/02_storage.sql): the image bucket. First enter the OBS bucket, AK and SK under **基础信息 > Storage存储配置** for the application in the RDS console.
+3. [`sql/04_sample_data.sql`](sql/04_sample_data.sql) (optional): sample questions and votes
 
-### 2. Giriş ayarları
+### 2. Sign-in settings
 
-RDS konsolu > **AI应用开发平台** > uygulama > **Auth配置**. Auth ayarlarını Supabase panelinden değil buradan yapın. Her kayıt Supabase'i kısa süre yeniden başlatır.
+RDS console > **AI应用开发平台** > application > **Auth配置**. Change Auth settings here, not in the Supabase dashboard. Each save briefly restarts Supabase.
 
-| Ayar | Değer |
+| Setting | Value |
 |---|---|
-| 项目前端地址 (site adresi) | Uygulamanın adresi, ör. `http://<uygulama adresi>` |
-| 应用外部访问地址 (dış adres) | `http://<EIP>:8443`, sonunda `/` olmadan |
-| 重定向白名单 (yönlendirme izinleri) | `http://<uygulama adresi>/**` |
-| 允许新用户注册 (yeni kayıt) | Açık |
-| 启用外部邮箱登录 (e-posta girişi) | Açık |
-| 邮箱自动确认 (otomatik onay) | Demo için açık. Kapalıysa onay e-postası için SMTP gerekir. |
+| 项目前端地址 (site URL) | The app's address, e.g. `http://<app address>` |
+| 应用外部访问地址 (external URL) | `http://<EIP>:8443`, without a trailing `/` |
+| 重定向白名单 (redirect allow list) | `http://<app address>/**` |
+| 允许新用户注册 (new sign-ups) | On |
+| 启用外部邮箱登录 (email sign-in) | On |
+| 邮箱自动确认 (auto-confirm) | On for the demo. When off, confirmation emails need SMTP. |
 
-**GitHub girişi:**
+**GitHub sign-in:**
 
-1. Konsolda GitHub sağlayıcısı görünmüyorsa `rds_feature_supportPostgreSQLSupabaseGitHubAuth` özelliğinin hesabınıza açılması için Huawei desteğine başvurun ([belge](https://support.huaweicloud.com/usermanual-rds-pg/rds_supabase_20.html)).
-2. GitHub > Settings > Developer settings > OAuth Apps altında bir uygulama oluşturun. Callback adresi: `http://<EIP>:8443/auth/v1/callback`
-3. Client ID ve Client Secret değerlerini konsola girin.
+1. If the console does not show the GitHub provider, ask Huawei support to enable `rds_feature_supportPostgreSQLSupabaseGitHubAuth` for your account ([docs](https://support.huaweicloud.com/usermanual-rds-pg/rds_supabase_20.html)).
+2. Create an app under GitHub > Settings > Developer settings > OAuth Apps. Callback URL: `http://<EIP>:8443/auth/v1/callback`
+3. Enter the Client ID and Client Secret in the console.
 
-GitHub kapalıyken uygulama düğmeyi pasif gösterir, e-posta girişi çalışmaya devam eder.
+While GitHub is off, the app disables the button and email sign-in keeps working.
 
-### 3. Yayınlama
+### 3. Deployment
 
-Uygulama statik bir sitedir; derleme çıktısı `dist/` klasörüdür. [Coolify](https://coolify.io/docs) ile:
+The app is a static site; the build output is the `dist/` folder. With [Coolify](https://coolify.io/docs):
 
-| Ayar | Değer |
+| Setting | Value |
 |---|---|
-| Kaynak | Public Repository, dal `main` |
+| Source | Public Repository, branch `main` |
 | Build pack | Nixpacks |
 | Output type | Static site |
 | Publish Directory | `/dist` |
 | Port | `80` |
-| Environment Variables | `VITE_SUPABASE_URL` ve `VITE_SUPABASE_KEY`, **Available during build** |
-| Domain | `http://` ile başlamalı |
+| Environment Variables | `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`, **Available during build** |
+| Domain | Must start with `http://` |
 
-Her push'ta otomatik yayın için [webhook ekleyin](https://coolify.io/docs/applications/deployments/manual-webhooks). Değişkenleri değiştirince yeniden deploy gerekir.
+To deploy on every push, [add a webhook](https://coolify.io/docs/applications/deployments/manual-webhooks). Changing the variables requires a new deploy.
 
-### Adresler
+### Addresses
 
-- Katılımcı: `http://<uygulama adresi>/`
-- Sunum ekranı: `http://<uygulama adresi>/?sunum` (QR kodu ve izleme paneli açık gelir)
+- Participant: `http://<app address>/`
+- Stage screen: `http://<app address>/?stage` (opens with the QR code and the traffic panel)
 
-### Bilgisayarda geliştirme
+### Local development
 
-Yalnızca kodu değiştirecekseniz gerekir (Node.js 22):
+Needed only to change the code (Node.js 22):
 
 ```bash
-cp .env.example .env   # adresi ve publishable anahtarı yazın
+cp .env.example .env   # fill in the address and the publishable key
 npm install
 npm run dev            # http://localhost:5173
 ```
 
-**SSL kapalıyken:** Supabase adresi `http://` ise uygulama da `http://` ile sunulmalı, yoksa tarayıcı istekleri engeller. Bu durumda parolalar ağda şifrelenmeden gider; dinleyicilere başka yerde kullanmadıkları bir parola yazmalarını söyleyin.
+**When SSL is off:** if the Supabase address is `http://`, the app must also be served over `http://`, or the browser blocks its requests. Passwords then travel unencrypted, so tell the audience to use one they don't use anywhere else.
 
-`.env` depoya girmez. Tarayıcı uygulamasına yalnızca publishable (ya da anon) anahtar yazılır. Secret ve service_role anahtarları RLS'i atlar, buraya koymayın.
+`.env` stays out of the repository. Only the publishable (or anon) key belongs in the browser app. The secret and service_role keys bypass RLS; never put them here.
 
-## Sahne akışı
+## On stage
 
-1. `?sunum` ekranını açın, dinleyiciler QR ile katılsın. Panelde AUTH istekleri görünür.
-2. Bir dinleyici soru sorsun: katılımcının `POST` isteği, hemen ardından WebSocket'ten `INSERT → questions` gelir.
-3. Oy verdirin: `UPDATE → questions` ile sayı canlı değişir.
-4. Bir isteğe tıklayıp SQL karşılığını ve yanıtı gösterin.
-5. SQL Editor'de [`sql/03_sahnede_yeni_tablo.sql`](sql/03_sahnede_yeni_tablo.sql) dosyasını çalıştırın, "API dene" kutusuna `duyurular?select=*` yazın. Yeni tablo, backend kodu yazılmadan API'den döner.
-6. Başkasının sorusunda "Silmeyi dene (RLS)" düğmesine basın: istek 200 döner ama 0 satır silinir.
-7. Görselli bir soru gönderip dosyayı OBS bucket'ında gösterin.
+1. Open the `?stage` screen and let the audience join with the QR code. AUTH requests appear in the panel.
+2. Have someone ask a question: their `POST` request arrives, followed by `INSERT → questions` over the WebSocket.
+3. Have people vote: the count changes live with `UPDATE → questions`.
+4. Click a request to show its SQL and response.
+5. Run [`sql/03_new_table_live.sql`](sql/03_new_table_live.sql) in the SQL Editor and type `announcements?select=*` into the "Try the API" box. The new table comes back from the API with no backend code.
+6. Press "Try to delete (RLS)" on someone else's question: the request returns 200 but deletes 0 rows.
+7. Send a question with an image and show the file in the OBS bucket.
 
-Uygunsuz bir soruyu kaldırmak için Table Editor'den satırı silin; ekranlardan da anında kalkar.
+To remove an inappropriate question, delete its row in the Table Editor; it disappears from every screen at once.
 
-## İzleme paneli hakkında
+## About the traffic panel
 
-- Sunum ekranı kendi HTTP ve WebSocket trafiğini, katılımcıların ise yalnızca HTTP isteklerini gösterir.
-- Katılımcı istekleri Realtime Broadcast ile iletilir: yol, durum kodu, süre ve rol gider; soru metni ya da kimlik bilgisi gitmez.
-- Jeton, parola ve Auth gövdeleri gizlenir. SQL karşılığı tarayıcıda üretilen bir yaklaşıktır, sunucu kaydı değildir.
+- The stage screen shows its own HTTP and WebSocket traffic, and only the HTTP requests of participants.
+- Participant requests are forwarded with Realtime Broadcast: path, status, timing and role are sent; question text and credentials are not.
+- Tokens, passwords and Auth bodies are hidden. The SQL is an approximation built in the browser, not a server log.

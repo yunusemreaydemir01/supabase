@@ -1,4 +1,4 @@
-// Supabase istemcisinin fetch ve WebSocket'ini sararak trafiği kaydeder.
+// Records traffic by wrapping the fetch and WebSocket used by the Supabase client.
 import { useSyncExternalStore } from 'react'
 import { describeFrame, parseRemote, redact, roleOf, safePath, serviceOf, toSql } from './describe.js'
 
@@ -6,7 +6,7 @@ export const TRAFFIC_CHANNEL = 'traffic'
 const MAX_ENTRIES = 300
 const MAX_BODY = 4000
 
-// crypto.randomUUID yalnızca https'te var; demo http üzerinden de çalışmalı.
+// crypto.randomUUID exists only on https; the demo must also work over http.
 export const randomId = (bytes = 8) =>
   Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -39,7 +39,7 @@ const parse = (text) => {
 }
 const pretty = (value) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2)
-  return text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}\n… (kısaltıldı)` : text
+  return text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}\n… (truncated)` : text
 }
 
 function describeBody(body) {
@@ -47,9 +47,9 @@ function describeBody(body) {
   if (typeof body === 'string') return parse(body)
   if (body instanceof FormData) {
     const file = [...body.values()].find((v) => v instanceof Blob)
-    return file ? `[dosya: ${file.type}, ${Math.ceil(file.size / 1024)} KB]` : '[form verisi]'
+    return file ? `[file: ${file.type}, ${Math.ceil(file.size / 1024)} KB]` : '[form data]'
   }
-  return '[ikili veri]'
+  return '[binary data]'
 }
 
 // ---- HTTP ----
@@ -67,8 +67,8 @@ export async function loggedFetch(input, init = {}) {
     path: safePath(url),
     role: roleOf(headers.get('authorization')),
     sql: toSql(method, url, body),
-    // Auth gövdeleri e-posta ve parola taşır; bu ekran yansıtılacağı için hiç göstermeyiz.
-    request: body == null ? null : isAuth ? '••• gizlendi (kimlik bilgisi)' : pretty(redact(body)),
+    // Auth bodies carry emails and passwords; this screen is projected, so never show them.
+    request: body == null ? null : isAuth ? '••• hidden (credentials)' : pretty(redact(body)),
   }
   const id = add(entry)
   const start = performance.now()
@@ -82,17 +82,17 @@ export async function loggedFetch(input, init = {}) {
   try {
     response = await fetch(input, init)
   } catch (error) {
-    finish(0, { response: `Bağlantı hatası: ${error.message}` })
+    finish(0, { response: `Connection error: ${error.message}` })
     throw error
   }
   finish(response.status)
   if (isAuth) {
-    patch(id, { response: '••• gizlendi (kimlik bilgisi)' })
+    patch(id, { response: '••• hidden (credentials)' })
   } else if (/json|text/.test(response.headers.get('content-type') ?? '')) {
     response
       .clone()
       .text()
-      .then((text) => patch(id, { response: text ? pretty(redact(parse(text))) : '(boş)' }))
+      .then((text) => patch(id, { response: text ? pretty(redact(parse(text))) : '(empty)' }))
       .catch(() => {})
   }
   return response
@@ -102,11 +102,11 @@ export async function loggedFetch(input, init = {}) {
 export class LoggedWebSocket extends WebSocket {
   constructor(url, protocols) {
     super(url, protocols)
-    // Adresin sorgu kısmında API anahtarı var; yalnızca yolu göster.
+    // The query string holds the API key; show only the path.
     const path = new URL(url).pathname
-    this.addEventListener('open', () => add({ source: 'me', service: 'WS', dir: '•', path, title: 'Bağlantı açıldı' }))
+    this.addEventListener('open', () => add({ source: 'me', service: 'WS', dir: '•', path, title: 'Connection opened' }))
     this.addEventListener('close', (e) =>
-      add({ source: 'me', service: 'WS', dir: '•', path, title: `Bağlantı kapandı (${e.code})` }))
+      add({ source: 'me', service: 'WS', dir: '•', path, title: `Connection closed (${e.code})` }))
     this.addEventListener('message', (e) => logFrame('↓', e.data))
   }
   send(data) {
@@ -117,9 +117,9 @@ export class LoggedWebSocket extends WebSocket {
 
 function logFrame(dir, data) {
   if (typeof data !== 'string') {
-    // Panelin kendi yayın kanalı ikili çerçeve kullanabilir; onu gösterme.
+    // The panel's own broadcast channel may use binary frames; skip those.
     if (data instanceof ArrayBuffer && new TextDecoder().decode(data).includes(`realtime:${TRAFFIC_CHANNEL}`)) return
-    add({ source: 'me', service: 'WS', dir, title: 'İkili çerçeve' })
+    add({ source: 'me', service: 'WS', dir, title: 'Binary frame' })
     return
   }
   const { topic, event, title, payload, heartbeat } = describeFrame(data)
@@ -127,9 +127,9 @@ function logFrame(dir, data) {
   add({ source: 'me', service: 'WS', dir, path: topic, event, title, heartbeat, request: payload && pretty(payload) })
 }
 
-// ---- Katılımcı isteklerini sunum ekranına iletme ----
-// Katılımcılar kanala abone olmaz, HTTP ile yayın yapar. Böylece mesaj yalnızca
-// sunum ekranına gider ve kalabalıkta trafik katlanarak büyümez.
+// ---- Forwarding participant requests to the stage screen ----
+// Participants broadcast over HTTP without subscribing to the channel. Messages reach
+// only the stage screen, so traffic does not multiply with a large audience.
 let shareTarget = null
 let queue = []
 let timer = null
@@ -155,7 +155,7 @@ async function flush() {
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
   } catch (error) {
-    console.warn('İstek kaydı sunum ekranına iletilemedi:', error.message)
+    console.warn('Could not forward the request log to the stage screen:', error.message)
   }
 }
 
