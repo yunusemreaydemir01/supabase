@@ -9,6 +9,7 @@ h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { padding: 8px 14px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; }
+.button { display: inline-flex; align-items: center; padding: 8px 14px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; text-decoration: none; }
 button:disabled { opacity: .5; cursor: default; }
 button[aria-pressed='true'] { border-color: var(--ink); }
 :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -53,6 +54,15 @@ details summary { cursor: pointer; margin-bottom: 8px; }
 .join img { width: 148px; height: 148px; flex: none; }
 .join > div { min-width: 0; display: grid; gap: 6px; }
 .join .url { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Someone already on a phone does not need the code. */
+@media (max-width: 699px) {
+  .layout:not(.stage) .join { display: none; }
+}
+
+.admin { display: grid; gap: 10px; }
+.admin .row { align-items: center; }
+.admin h2 { font-size: 18px; }
 
 .traffic { background: #14181d; color: #e4e8ed; padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
 .traffic header { display: flex; justify-content: space-between; align-items: center; }

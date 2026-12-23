@@ -19,6 +19,7 @@ Run these in order in the **SQL Editor** of the Supabase dashboard:
 1. [`sql/01_tables.sql`](sql/01_tables.sql): tables, RLS and Realtime
 2. [`sql/02_storage.sql`](sql/02_storage.sql): the image bucket. First enter the OBS bucket, AK and SK under **基础信息 > Storage存储配置** for the application in the RDS console.
 3. [`sql/04_sample_data.sql`](sql/04_sample_data.sql) (optional): sample questions and votes
+4. [`sql/05_admin.sql`](sql/05_admin.sql) (optional): makes an account admin. Sign up in the app first, then put that email in the file.
 
 ### 2. Sign-in settings
 
@@ -60,6 +61,7 @@ To deploy on every push, [add a webhook](https://coolify.io/docs/applications/de
 ### Addresses
 
 - Participant: `http://<app address>/`
+- Admin: `http://<app address>/?admin` (delete questions one by one or all at once)
 - Stage screen: `http://<app address>/?stage` (opens with the QR code and the traffic panel)
 
 ### Local development
@@ -83,10 +85,10 @@ npm run dev            # http://localhost:5173
 3. Have people vote: the count changes live with `UPDATE → questions`.
 4. Click a request to show its SQL and response.
 5. Run [`sql/03_new_table_live.sql`](sql/03_new_table_live.sql) in the SQL Editor and type `announcements?select=*` into the "Try the API" box. The new table comes back from the API with no backend code.
-6. Press "Try to delete (RLS)" on someone else's question: the request returns 200 but deletes 0 rows.
+6. Press "Try to delete (RLS)" on someone else's question: the request returns 200 but deletes 0 rows. Sign in on the stage with a non-admin account for this; for an admin the button is a real "Delete".
 7. Send a question with an image and show the file in the OBS bucket.
 
-To remove an inappropriate question, delete its row in the Table Editor; it disappears from every screen at once.
+To remove an inappropriate question, delete it on the admin page; it disappears from every screen at once.
 
 ## About the traffic panel
 
