@@ -16,8 +16,8 @@ export default function AskForm({ user, onAsk }) {
     const chosen = event.target.files[0]
     event.target.value = ''
     if (!chosen) return
-    if (!EXTENSIONS[chosen.type]) return setError('PNG, JPEG, WebP ya da GIF seçin.')
-    if (chosen.size > MAX_IMAGE) return setError('Görsel 10 MB’tan küçük olmalı.')
+    if (!EXTENSIONS[chosen.type]) return setError('Choose a PNG, JPEG, WebP or GIF.')
+    if (chosen.size > MAX_IMAGE) return setError('The image must be smaller than 10 MB.')
     setError(null)
     setFile(chosen)
   }
@@ -28,13 +28,13 @@ export default function AskForm({ user, onAsk }) {
     if (file) {
       path = `${user.id}/${randomId()}.${EXTENSIONS[file.type]}`
       const { error } = await storage.upload(path, file, { contentType: file.type })
-      if (error) return `Görsel yüklenemedi: ${error.message}`
+      if (error) return `Could not upload the image: ${error.message}`
     }
     const row = path ? { body: body.trim(), image_path: path } : { body: body.trim() }
     const error = await onAsk(row)
     if (error) {
       if (path) await storage.remove([path])
-      return `Soru gönderilemedi: ${error}`
+      return `Could not send the question: ${error}`
     }
     setBody('')
     setFile(null)
@@ -51,8 +51,8 @@ export default function AskForm({ user, onAsk }) {
   return (
     <form className="card ask" onSubmit={submit}>
       <textarea
-        aria-label="Sorunuz"
-        placeholder="Sorunuzu yazın…"
+        aria-label="Your question"
+        placeholder="Type your question…"
         value={body}
         onChange={(e) => setBody(e.target.value)}
         maxLength={500}
@@ -66,10 +66,10 @@ export default function AskForm({ user, onAsk }) {
             {file.name.slice(0, 24)} ✕
           </button>
         ) : (
-          <button type="button" onClick={() => picker.current.click()}>Görsel ekle</button>
+          <button type="button" onClick={() => picker.current.click()}>Add image</button>
         )}
         <button className="primary" disabled={busy || !body.trim()}>
-          {busy ? 'Gönderiliyor…' : 'Gönder'}
+          {busy ? 'Sending…' : 'Send'}
         </button>
       </div>
       {error && <p className="notice" role="alert">{error}</p>}

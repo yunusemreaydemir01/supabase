@@ -3,20 +3,20 @@ import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase.js'
 import { loggedFetch } from './traffic.js'
 
 const MESSAGES = {
-  invalid_credentials: 'E-posta ya da parola hatalı.',
-  user_already_exists: 'Bu e-posta zaten kayıtlı. Giriş yapmayı deneyin.',
-  email_not_confirmed: 'E-postanızı henüz onaylamadınız.',
-  weak_password: 'Parola çok zayıf. En az 6 karakter kullanın.',
-  over_email_send_rate_limit: 'Çok fazla e-posta gönderildi. Biraz sonra yeniden deneyin.',
+  invalid_credentials: 'Wrong email or password.',
+  user_already_exists: 'This email is already registered. Try signing in.',
+  email_not_confirmed: 'You have not confirmed your email yet.',
+  weak_password: 'The password is too weak. Use at least 6 characters.',
+  over_email_send_rate_limit: 'Too many emails sent. Try again in a little while.',
 }
 
 export default function Login() {
   const [mode, setMode] = useState('signup')
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [github, setGithub] = useState(null) // null: henüz bilinmiyor
+  const [github, setGithub] = useState(null) // null: not known yet
 
-  // Sunucuda hangi giriş yöntemlerinin açık olduğunu sor; GitHub kapalıysa düğmeyi pasif göster.
+  // Ask the server which sign-in methods are on; disable the button if GitHub is off.
   useEffect(() => {
     let active = true
     loggedFetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } })
@@ -45,7 +45,7 @@ export default function Login() {
         : await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
     if (error) setNotice(MESSAGES[error.code] ?? error.message)
-    else if (!data.session) setNotice('Kaydınız alındı. E-postanıza gelen bağlantıyla onaylayın.')
+    else if (!data.session) setNotice('You are signed up. Confirm using the link sent to your email.')
   }
 
   async function withGithub() {
@@ -58,25 +58,25 @@ export default function Login() {
 
   return (
     <section className="card login">
-      <h2>Soru sormak ve oy vermek için katılın</h2>
+      <h2>Join to ask questions and vote</h2>
       <button type="button" className="github" onClick={withGithub} disabled={!github}>
-        GitHub ile devam et
+        Continue with GitHub
       </button>
-      {github === false && <p className="hint">GitHub girişi bu Supabase ortamında henüz açık değil.</p>}
-      <div className="or">ya da e-postayla</div>
+      {github === false && <p className="hint">GitHub sign-in is not enabled on this Supabase instance yet.</p>}
+      <div className="or">or with email</div>
       <form onSubmit={submit}>
         {mode === 'signup' && (
           <label>
-            Görünen ad
+            Display name
             <input name="name" required maxLength={40} autoComplete="nickname" />
           </label>
         )}
         <label>
-          E-posta
+          Email
           <input name="email" type="email" required autoComplete="email" />
         </label>
         <label>
-          Parola
+          Password
           <input
             name="password"
             type="password"
@@ -86,12 +86,12 @@ export default function Login() {
           />
         </label>
         <button className="primary" disabled={busy}>
-          {mode === 'signup' ? 'Kaydol' : 'Giriş yap'}
+          {mode === 'signup' ? 'Sign up' : 'Sign in'}
         </button>
       </form>
       {notice && <p className="notice" role="alert">{notice}</p>}
       <button type="button" className="link" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>
-        {mode === 'signup' ? 'Zaten hesabım var' : 'Yeni hesap oluştur'}
+        {mode === 'signup' ? 'I already have an account' : 'Create a new account'}
       </button>
     </section>
   )

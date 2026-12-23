@@ -19,7 +19,7 @@ export function useQuestions(userId) {
 
   useEffect(() => {
     let active = true
-    let missed = null // yükleme sürerken gelen Realtime olayları
+    let missed = null // Realtime events received while loading
 
     async function load() {
       const buffer = (missed = [])
@@ -42,8 +42,8 @@ export function useQuestions(userId) {
         missed?.push(change)
         setRows((current) => apply(current, change))
       })
-      // Tablo değişiklikleri kanala katıldıktan biraz sonra akmaya başlar. Sunucu "hazır"
-      // deyince (ilk bağlantı ve her yeniden bağlanma) arada kaçanları almak için listeyi yenile.
+      // Table changes start flowing shortly after joining the channel. When the server says it is
+      // ready (first connection and every reconnect), reload to pick up anything missed.
       .on('system', {}, (message) => {
         if (message.extension === 'postgres_changes' && message.status === 'ok') load()
       })
@@ -68,7 +68,7 @@ export function useQuestions(userId) {
     }
   }, [userId])
 
-  // Kişi kendi sorusunu Realtime'ı beklemeden görür.
+  // People see their own question without waiting for Realtime.
   const addQuestion = useCallback(async (row) => {
     const { data, error } = await supabase.from('questions').insert(row).select(COLUMNS).single()
     if (error) return error.message

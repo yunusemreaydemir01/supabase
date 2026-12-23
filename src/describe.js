@@ -1,5 +1,5 @@
-// İzleme panelinin saf fonksiyonları: isteği insan diline ve yaklaşık SQL'e çevirir,
-// sırları (jeton, parola, anahtar) ayıklar.
+// Pure helpers for the traffic panel: turn a request into readable text and approximate SQL,
+// and strip secrets (tokens, passwords, keys).
 
 const OPS = {
   eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', like: 'like', ilike: 'ilike', is: 'is',
@@ -20,8 +20,8 @@ const literal = (v) => {
   return /^-?\d+(\.\d+)?$/.test(v) ? v : `'${String(v).replaceAll("'", "''")}'`
 }
 
-// PostgREST isteğinin yaklaşık SQL karşılığı. Çeviremediği bir şey varsa
-// yanlış SQL göstermek yerine null döner.
+// Approximate SQL for a PostgREST request. Returns null for anything it cannot
+// translate, rather than showing wrong SQL.
 export function toSql(method, url, body) {
   const { pathname, searchParams } = new URL(url)
   const table = pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1]
@@ -56,7 +56,7 @@ export function toSql(method, url, body) {
   return null
 }
 
-// Auth isteklerinin sorgu dizesinde jeton olabilir; yalnızca zararsız grant_type kalır.
+// Auth query strings can carry tokens; only the harmless grant_type is kept.
 export function safePath(url) {
   const { pathname, search, searchParams } = new URL(url)
   if (serviceOf(pathname) !== 'AUTH') return pathname + decodeURIComponent(search.replaceAll('+', ' '))
@@ -64,7 +64,7 @@ export function safePath(url) {
   return pathname + (grant ? `?grant_type=${grant}` : '')
 }
 
-// Authorization başlığından veritabanı rolü. Oturum yoksa istek anon rolüyle çalışır.
+// Database role from the Authorization header. Without a session the request runs as anon.
 export function roleOf(authorization) {
   const payload = authorization?.match(/^Bearer [\w-]+\.([\w-]+)\./)?.[1]
   if (!payload) return 'anon'
@@ -80,19 +80,19 @@ export function redact(value) {
   if (Array.isArray(value)) return value.map(redact)
   if (value && typeof value === 'object') {
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, SECRET_KEYS.test(k) && v ? '••• gizlendi' : redact(v)]),
+      Object.entries(value).map(([k, v]) => [k, SECRET_KEYS.test(k) && v ? '••• hidden' : redact(v)]),
     )
   }
   return value
 }
 
-// Realtime çerçevesi: dizi (protokol 2.0) ya da nesne (1.0) biçiminde gelir.
+// A Realtime frame is an array (protocol 2.0) or an object (1.0).
 export function describeFrame(text) {
   let msg
   try {
     msg = JSON.parse(text)
   } catch {
-    return { topic: '', event: 'metin', title: 'Metin çerçevesi', payload: null }
+    return { topic: '', event: 'text', title: 'Text frame', payload: null }
   }
   const [topic, event, raw] = Array.isArray(msg)
     ? [msg[2], msg[3], msg[4]]
@@ -102,18 +102,18 @@ export function describeFrame(text) {
   const heartbeat = topic === 'phoenix'
   const title = {
     heartbeat: 'heartbeat',
-    phx_join: `Kanala katıl: ${channel}`,
-    phx_leave: `Kanaldan ayrıl: ${channel}`,
-    phx_reply: heartbeat ? 'heartbeat yanıtı' : `Sunucu yanıtı: ${raw?.status ?? ''}`,
-    access_token: 'Oturum jetonu iletildi',
-    postgres_changes: `${raw?.data?.type ?? 'Değişiklik'} → ${raw?.data?.table ?? ''}`,
-    system: `Sistem: ${raw?.message ?? raw?.status ?? ''}`,
-    presence_state: 'Presence durumu',
+    phx_join: `Join channel: ${channel}`,
+    phx_leave: `Leave channel: ${channel}`,
+    phx_reply: heartbeat ? 'heartbeat reply' : `Server reply: ${raw?.status ?? ''}`,
+    access_token: 'Session token sent',
+    postgres_changes: `${raw?.data?.type ?? 'Change'} → ${raw?.data?.table ?? ''}`,
+    system: `System: ${raw?.message ?? raw?.status ?? ''}`,
+    presence_state: 'Presence state',
   }[event] ?? event
   return { topic, event, title, payload, heartbeat }
 }
 
-// Başka tarayıcılardan gelen kayıtlar güvenilir değildir: biçimi denetle, uzunluğu sınırla.
+// Entries from other browsers are untrusted: check the shape and cap the length.
 export function parseRemote(entry) {
   if (!entry || typeof entry !== 'object') return null
   const { client, method, path, status, ms, role } = entry
